@@ -125,7 +125,7 @@ Pills for buttons and 20pt radius for realm cards. The board itself is square-co
 System NavigationStack. Home, then the puzzle list for a size, then the game. Reopening a puzzle (resume, `-openPuzzle`) rebuilds the stack, so Back goes to the list. A solved puzzle offers "All puzzles" under Play again and Next puzzle, in the row the pin buttons held.
 
 ### Pills, Tags, and Chips
-Difficulty shows as 1 to 5 small ink dots (`TierDots`) in the game header.
+Difficulty shows as 1 to 4 small ink dots (`TierDots`) in the game header.
 
 ### Signature Components
 **Board.** Layers, bottom to top:
@@ -146,7 +146,7 @@ Difficulty shows as 1 to 5 small ink dots (`TierDots`) in the game header.
 
 **Gilding.** On solve the crowns turn `gold` (with a `gold-deep` outline) row by row, each with a small burst of four-point stars, then a light sheen sweeps the board and a thin gold line appears inside the outer frame. Then the coronation (`Board/Coronation.swift`): a dotted `gold-deep` royal road is drawn crown to crown from the top row down, with a spinning star at its head; as it reaches each crown, a ring of light washes through that crown's kingdom; when it reaches the last crown, small gold lanterns rise from every crown and drift up over the title. Afterwards, while the board stays gilded, one crown at a time catches the light with a small glint every 1.7s. Gold appears only on a solved board.
 
-**Puzzle list.** Each size opens as a four-column grid of square tiles numbered 1 up (`Views/RealmView.swift`). A solved tile is washed in a region colour with a small gold crown and its best time; an unsolved one shows its difficulty dots; the one in progress has a 2pt ink border. The list scrolls to the first unsolved puzzle. Puzzles are numbered by position in the list, not by id.
+**Puzzle list.** Each size opens as a four-column grid of square tiles numbered 1 up (`Views/RealmView.swift`), in one section per difficulty tier, easiest first: a serif heading (Easy, Medium, Hard, Expert), the tier's dots, and "N of M" crowned on the right. Puzzles are ordered by tier, so numbers and Next puzzle run through the sections in order. A solved tile is washed in a region colour with a small gold crown and its best time; an unsolved one shows its difficulty dots; the one in progress has a 2pt ink border. The list scrolls to the first unsolved puzzle. Puzzles are numbered by position in the list, not by id.
 
 ## Do's and Don'ts
 ### Do

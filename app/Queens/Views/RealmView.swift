@@ -11,12 +11,20 @@ struct RealmView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(puzzles) { puzzle in
-                        NavigationLink(value: Route.puzzle(puzzle.id)) {
-                            PuzzleTile(puzzle: puzzle, record: store.records[puzzle.id])
+                    ForEach(tiers(puzzles), id: \.tier) { group in
+                        Section {
+                            ForEach(group.puzzles) { puzzle in
+                                NavigationLink(value: Route.puzzle(puzzle.id)) {
+                                    PuzzleTile(puzzle: puzzle, record: store.records[puzzle.id])
+                                }
+                                .buttonStyle(PressableStyle())
+                                .id(puzzle.id)
+                            }
+                        } header: {
+                            TierHeader(tier: group.tier,
+                                       solved: group.puzzles.filter { store.records[$0.id]?.solvedOnce == true }.count,
+                                       total: group.puzzles.count)
                         }
-                        .buttonStyle(PressableStyle())
-                        .id(puzzle.id)
                     }
                 }
                 .padding(20)
@@ -32,6 +40,37 @@ struct RealmView: View {
         .background(PaperBackground())
         .navigationTitle(Naming.size(size))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The puzzles grouped by tier, easiest first. The library already orders them that way.
+    private func tiers(_ puzzles: [Puzzle]) -> [(tier: Int, puzzles: [Puzzle])] {
+        Dictionary(grouping: puzzles, by: \.tier).sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+    }
+}
+
+/// A difficulty heading above its tiles: name, dots and how many are crowned.
+private struct TierHeader: View {
+    let tier: Int
+    let solved: Int
+    let total: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(Naming.tier(tier))
+                .font(.headlineSm)
+                .foregroundStyle(Theme.ink)
+            TierDots(tier: tier, dot: 5)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+            Spacer(minLength: 8)
+            Text("\(solved) of \(total)")
+                .font(.bodySm)
+                .foregroundStyle(Theme.muted)
+        }
+        .padding(.top, tier == 1 ? 0 : 16)
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Naming.tier(tier)), \(solved) of \(total) crowned")
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

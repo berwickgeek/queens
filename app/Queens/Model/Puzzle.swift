@@ -5,7 +5,7 @@ struct Puzzle: Decodable, Identifiable, Hashable {
     let size: Int
     /// Column of the queen in each row.
     let solution: [Int]
-    /// Difficulty 1 to 5: the hardest logic rule the generator needed.
+    /// Difficulty 1 to 4: the hardest logic rule the generator needed.
     let tier: Int
     /// Region index (0-based) for each cell, row-major.
     let regionOf: [Int]
@@ -21,7 +21,7 @@ struct Puzzle: Decodable, Identifiable, Hashable {
         regionOf = try c.decode(String.self, forKey: .regions).utf8.map { Int($0) - 97 }
     }
 
-    /// 1-based position in its size's list, set by PuzzleLibrary. Not taken from the id:
+    /// 1-based position in its size's list (easiest tier first), set by PuzzleLibrary. Not taken from the id:
     /// a puzzle swapped out of the list keeps its slot's number but gets a fresh id.
     fileprivate(set) var number = 0
     var name: String { Naming.puzzle(number) }
@@ -42,7 +42,9 @@ final class PuzzleLibrary {
         else { fatalError("puzzles.json missing from the bundle") }
         var bySize: [Int: [Puzzle]] = [:]
         for (key, list) in raw {
-            bySize[Int(key) ?? 0] = list.enumerated().map { i, p in
+            // The list shows one section per tier, so order by tier and keep the file's order within one.
+            let ordered = list.enumerated().sorted { ($0.element.tier, $0.offset) < ($1.element.tier, $1.offset) }.map(\.element)
+            bySize[Int(key) ?? 0] = ordered.enumerated().map { i, p in
                 var p = p
                 p.number = i + 1
                 return p
