@@ -4,7 +4,9 @@
 Each puzzle: an N x N grid split into N connected regions with exactly one valid
 placement of N queens (one per row, column and region, no two touching, including
 diagonally). Every kept puzzle is solvable by the logic rules in `logic_solve`
-without guessing; the rules it needed give the difficulty score.
+without guessing; the rules it needed give the difficulty score. Puzzles that need
+tier 5 (try a crown and follow it to a contradiction) are rejected: to a player that
+step is a guess.
 
 Output: app/Queens/Resources/puzzles.json
 """
@@ -320,6 +322,10 @@ def score(n, tier, steps):
     return tier * 100 + steps
 
 
+# Tier 5 is trial and error to a player, so no kept puzzle may need it.
+MAX_TIER = 4
+
+
 def make_one(args):
     n, seed = args
     rng = random.Random(seed)
@@ -330,7 +336,7 @@ def make_one(args):
         if grid is None:
             continue
         solved, tier, steps = logic_solve(n, grid)
-        if not solved:
+        if not solved or tier > MAX_TIER:
             continue
         return {
             "size": n,
@@ -363,8 +369,9 @@ def extend(count, tier):
                         fresh.append(p)
                 batch += 1
             fresh = sorted(fresh[:count], key=lambda p: p["score"])
+            top = max(int(p["id"].split("-")[1]) for p in have)
             for i, p in enumerate(fresh):
-                p["id"] = f"{n}-{len(have) + i + 1:03d}"
+                p["id"] = f"{n}-{top + i + 1:03d}"
             have.extend(fresh)
             print(f"size {n}: +{len(fresh)} tier {tier}, now {len(have)}", flush=True)
             with open(dest, "w") as f:
@@ -404,8 +411,9 @@ def add_sets(sets, sizes):
                 jobs = [(n, base + i) for i in range(int(120 * 1.6))]
                 got = [p for p in pool.map(make_one, jobs, chunksize=4) if p and p["regions"] not in seen]
                 fresh = spread(got, 120)
+                top = max(int(p["id"].split("-")[1]) for p in have)
                 for i, p in enumerate(fresh):
-                    p["id"] = f"{n}-{len(have) + i + 1:03d}"
+                    p["id"] = f"{n}-{top + i + 1:03d}"
                 have.extend(fresh)
                 tiers = {}
                 for p in fresh:
@@ -416,7 +424,47 @@ def add_sets(sets, sizes):
     print("wrote", os.path.abspath(dest))
 
 
+def replace_forks():
+    """Swap every puzzle that needs tier 5 for a fresh tier 4 one in the same list position.
+    The new puzzle gets a new id (above the highest in use), so progress on the old one
+    cannot leak onto it. The app numbers puzzles by position, so the list reads the same."""
+    dest = os.path.join(os.path.dirname(__file__), "..", "app", "Queens", "Resources", "puzzles.json")
+    with open(dest) as f:
+        out = json.load(f)
+    with Pool(os.cpu_count()) as pool:
+        for n in range(7, 12):
+            have = out[str(n)]
+            slots = [i for i, p in enumerate(have) if p["tier"] > MAX_TIER]
+            if not slots:
+                continue
+            seen = {p["regions"] for p in have}
+            top = max(int(p["id"].split("-")[1]) for p in have)
+            fresh = []
+            batch = 0
+            while len(fresh) < len(slots):
+                # Seeds from 900k up never overlap the other modes'.
+                base = n * 1_000_000 + 900_000 + batch * 10_000
+                jobs = [(n, base + i) for i in range(len(slots) * 4)]
+                for p in pool.map(make_one, jobs, chunksize=2):
+                    if p and p["tier"] == MAX_TIER and p["regions"] not in seen:
+                        seen.add(p["regions"])
+                        fresh.append(p)
+                batch += 1
+            fresh = sorted(fresh[: len(slots)], key=lambda p: p["score"])
+            for k, (i, p) in enumerate(zip(slots, fresh)):
+                top += 1
+                p["id"] = f"{n}-{top:03d}"
+                have[i] = p
+            print(f"size {n}: replaced {len(slots)}", flush=True)
+            with open(dest, "w") as f:
+                json.dump(out, f, separators=(",", ":"))
+    print("wrote", os.path.abspath(dest))
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--replace-forks":
+        replace_forks()
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "--sets":
         # e.g. `generate.py --sets 2 7 8 9` adds two spread sets of 120 to sizes 7, 8 and 9.
         add_sets(int(sys.argv[2]), [int(s) for s in sys.argv[3:]])

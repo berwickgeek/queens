@@ -1,16 +1,12 @@
 import SwiftUI
 
 enum Route: Hashable {
+    /// The list of puzzles of one size.
     case realm(Int)
-    /// A realm's size and a province index, 0 to 11.
-    case province(Int, Int)
     case puzzle(String)
 
-    /// The stack that reopens a puzzle with its realm and province maps behind it.
-    static func path(to puzzle: Puzzle) -> [Route] {
-        let province = Journey.province(of: puzzle)
-        return [.realm(puzzle.size), .province(puzzle.size, province.index), .puzzle(puzzle.id)]
-    }
+    /// The stack that reopens a puzzle with its size's list behind it.
+    static func path(to puzzle: Puzzle) -> [Route] { [.realm(puzzle.size), .puzzle(puzzle.id)] }
 }
 
 @MainActor @Observable
@@ -21,8 +17,8 @@ final class Router {
         if path.isEmpty { path = [route] } else { path[path.count - 1] = route }
     }
 
-    /// Back to the puzzle's province map, with the realm map behind it, however the puzzle was opened.
-    func toMap(of puzzle: Puzzle) {
+    /// Back to the puzzle's list, however the puzzle was opened.
+    func toList(of puzzle: Puzzle) {
         path = Array(Route.path(to: puzzle).dropLast())
     }
 }
@@ -74,9 +70,7 @@ struct RootView: View {
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .realm(let size):
-                        RealmMapView(size: size)
-                    case .province(let size, let index):
-                        ProvinceMapView(province: Journey.Province(size: size, index: index))
+                        RealmView(size: size)
                     case .puzzle(let id):
                         if let puzzle = PuzzleLibrary.shared.byId[id] {
                             GameView(puzzle: puzzle, store: store)
@@ -86,7 +80,6 @@ struct RootView: View {
                 }
         }
         .tint(Theme.ink)
-        .atlasGallery()
         .onChange(of: scenePhase) { _, phase in
             // The game persists on .inactive, so by .background its last move is queued.
             if phase == .background { store.flushCloud() }
@@ -101,13 +94,7 @@ struct RootView: View {
                 router.path = Route.path(to: puzzle)
                 return
             }
-            // Launch with `-openProvince 7-1` to go straight to a province's map.
-            let parts = (UserDefaults.standard.string(forKey: "openProvince") ?? "").split(separator: "-").compactMap { Int($0) }
-            if parts.count == 2 {
-                router.path = [.realm(parts[0]), .province(parts[0], parts[1])]
-                return
-            }
-            // Launch with `-openRealm 7` to go straight to a realm's map.
+            // Launch with `-openRealm 7` to go straight to a size's list.
             let realm = UserDefaults.standard.integer(forKey: "openRealm")
             if realm > 0 {
                 router.path = [.realm(realm)]

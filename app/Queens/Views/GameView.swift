@@ -56,7 +56,7 @@ struct GameView: View {
         .padding(.top, 4)
         .background(PaperBackground(contours: 0.05))
         .animation(.easeOut(duration: 0.25), value: game.clueStep?.text)
-        .navigationTitle(Naming.realm(game.n).name)
+        .navigationTitle(Naming.size(game.n))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -208,13 +208,13 @@ struct GameView: View {
                     }
                 }
                 // The hidden pin row holds its height so the board does not move on solve;
-                // the way back to the map sits in its place, where the walk to the next stop plays.
+                // the way back to the list sits in its place.
                 ZStack {
                     pinButton
                         .labelStyle(.titleAndIcon)
                         .hidden()
-                    Button { router.toMap(of: game.puzzle) } label: {
-                        Label("To the map", systemImage: "map")
+                    Button { router.toList(of: game.puzzle) } label: {
+                        Label("All puzzles", systemImage: "square.grid.2x2")
                     }
                     .labelStyle(.titleAndIcon)
                 }
