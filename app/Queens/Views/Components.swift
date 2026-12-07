@@ -53,14 +53,14 @@ struct TierDots: View {
 
     var body: some View {
         HStack(spacing: dot * 0.6) {
-            ForEach(1...5, id: \.self) { k in
+            ForEach(1...4, id: \.self) { k in
                 Circle()
                     .fill(k <= tier ? Theme.ink : Theme.border)
                     .frame(width: dot, height: dot)
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Difficulty \(tier) of 5")
+        .accessibilityLabel("Difficulty \(tier) of 4")
     }
 }
 

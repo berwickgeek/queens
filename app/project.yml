@@ -35,8 +35,6 @@ targets:
           - NunitoSans-Regular.ttf
           - NunitoSans-Bold.ttf
           - NunitoSans-ExtraBold.ttf
-          - IMFellEnglish-Regular.ttf
-          - IMFellEnglish-Italic.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:

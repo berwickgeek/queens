@@ -77,7 +77,7 @@ private struct ContinueCard: View {
                 Text(puzzle.name)
                     .font(.headlineSm)
                     .foregroundStyle(Theme.paper)
-                Text("\(Naming.realm(puzzle.size).name) · \(formatTime(record.elapsed))")
+                Text("\(Naming.size(puzzle.size)) · \(formatTime(record.elapsed))")
                     .font(.bodySm)
                     .foregroundStyle(Theme.paper.opacity(0.8))
             }
@@ -96,17 +96,13 @@ private struct RealmCard: View {
     @Environment(ProgressStore.self) private var store
 
     var body: some View {
-        let realm = Naming.realm(size)
         let total = PuzzleLibrary.shared.puzzles(size).count
         let solved = store.solvedCount(size: size)
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(realm.name)
+                Text(Naming.size(size))
                     .font(.headlineSm)
                     .foregroundStyle(Theme.ink)
-                Text(realm.subtitle)
-                    .font(.bodySm)
-                    .foregroundStyle(Theme.muted)
                 Spacer(minLength: 6)
                 ProgressBar(value: total == 0 ? 0 : Double(solved) / Double(total), tint: Theme.region(size - 7))
                 Text("\(solved) of \(total) crowned")
@@ -114,8 +110,8 @@ private struct RealmCard: View {
                     .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 0)
-            if total > 0 {
-                ProvinceCrop(size: size, solved: store.solvedFlags(size: size))
+            if let puzzle = store.firstUnsolved(size: size) {
+                MiniBoard(puzzle: puzzle)
                     .frame(width: 92)
             }
         }

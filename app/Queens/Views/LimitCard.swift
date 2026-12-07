@@ -45,8 +45,8 @@ struct LimitCard: View {
             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.border, lineWidth: 1))
 
             HStack(spacing: 12) {
-                Button { router.toMap(of: puzzle) } label: {
-                    Label("To the map", systemImage: "map")
+                Button { router.toList(of: puzzle) } label: {
+                    Label("All puzzles", systemImage: "square.grid.2x2")
                 }
                 .labelStyle(.titleAndIcon)
                 Button("Restore purchase") { Task { await unlock.restore() } }
